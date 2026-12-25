@@ -12,14 +12,14 @@
         android:layout_height="52dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="6dp"
-        android:paddingEnd="6dp"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
         android:background="#1E1E1E">
 
         <ImageButton
             android:id="@+id/btnBack"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_media_previous"
             app:tint="#FFFFFF"
@@ -27,35 +27,56 @@
 
         <ImageButton
             android:id="@+id/btnForward"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_media_next"
             app:tint="#FFFFFF"
             android:contentDescription="Forward" />
 
-        <EditText
-            android:id="@+id/urlInput"
+        <!-- URL Input + Instant Clear X Button -->
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="38dp"
             android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="#2C2C2C"
             android:layout_marginStart="4dp"
             android:layout_marginEnd="4dp"
-            android:background="#2C2C2C"
-            android:hint="Cari atau ketik URL..."
-            android:fontFamily="sans-serif"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#AAAAAA"
-            android:textSize="14sp"
-            android:singleLine="true"
-            android:imeOptions="actionGo"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp" />
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp">
+
+            <EditText
+                android:id="@+id/urlInput"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:hint="Cari atau ketik URL..."
+                android:fontFamily="sans-serif"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#AAAAAA"
+                android:textSize="14sp"
+                android:singleLine="true"
+                android:imeOptions="actionGo"
+                android:paddingEnd="4dp" />
+
+            <ImageButton
+                android:id="@+id/btnClearUrl"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@android:drawable/ic_menu_close_clear_cancel"
+                app:tint="#CCCCCC"
+                android:visibility="gone"
+                android:contentDescription="Hapus URL" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/btnTabs"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:gravity="center"
             android:fontFamily="sans-serif"
             android:text="1"
@@ -63,12 +84,12 @@
             android:textSize="13sp"
             android:textStyle="bold"
             android:background="#333333"
-            android:layout_marginEnd="4dp" />
+            android:layout_marginEnd="2dp" />
 
         <ImageButton
             android:id="@+id/btnRefresh"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_rotate"
             app:tint="#FFFFFF"
@@ -76,8 +97,8 @@
 
         <ImageButton
             android:id="@+id/btnMenu"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_more"
             app:tint="#FFFFFF"

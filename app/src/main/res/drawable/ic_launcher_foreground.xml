@@ -4,31 +4,26 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Globe outer ring -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
         android:strokeWidth="5"
         android:pathData="M54,24 A30,30 0 1,0 54,84 A30,30 0 1,0 54,24 Z" />
-    <!-- Vertical meridian -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
         android:strokeWidth="4"
         android:pathData="M54,24 C38,34 38,74 54,84 C70,74 70,34 54,24 Z" />
-    <!-- Equator line -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
         android:strokeWidth="4"
         android:pathData="M24,54 L84,54" />
-    <!-- Top accent latitude -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#90CAF9"
         android:strokeWidth="3"
         android:pathData="M30,40 L78,40" />
-    <!-- Bottom accent latitude -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#90CAF9"

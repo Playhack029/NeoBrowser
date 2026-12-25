@@ -3,11 +3,15 @@ package com.neobrowser.app
 import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.webkit.*
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
@@ -23,19 +27,22 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webViewContainer: FrameLayout
     private lateinit var urlInput: EditText
+    private lateinit var btnClearUrl: ImageButton
     private lateinit var progressBar: ProgressBar
     private lateinit var btnTabs: TextView
 
     private val tabs = mutableListOf<WebView>()
     private var currentTabIndex = 0
     private val bookmarks = mutableListOf("https://www.google.com", "https://github.com")
-    private val downloadHistory = mutableListOf<String>()
 
     private var isAdBlockEnabled = true
     private var isDesktopMode = false
     private var isDarkMode = false
     private var isEditMode = false
     private var currentProxy = ""
+
+    private var customView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
 
     private val desktopUA =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
@@ -49,6 +56,7 @@ class MainActivity : AppCompatActivity() {
 
         webViewContainer = findViewById(R.id.webViewContainer)
         urlInput = findViewById(R.id.urlInput)
+        btnClearUrl = findViewById(R.id.btnClearUrl)
         progressBar = findViewById(R.id.progressBar)
         btnTabs = findViewById(R.id.btnTabs)
 
@@ -56,6 +64,23 @@ class MainActivity : AppCompatActivity() {
         val btnForward: ImageButton = findViewById(R.id.btnForward)
         val btnRefresh: ImageButton = findViewById(R.id.btnRefresh)
         val btnMenu: ImageButton = findViewById(R.id.btnMenu)
+
+        // Show/hide clear X button dynamically
+        urlInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                btnClearUrl.visibility = if (!s.isNullOrEmpty()) View.VISIBLE else View.GONE
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        // Instant clear URL
+        btnClearUrl.setOnClickListener {
+            urlInput.setText("")
+            urlInput.requestFocus()
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.showSoftInput(urlInput, InputMethodManager.SHOW_IMPLICIT)
+        }
 
         // Create initial tab
         createNewTab("https://www.google.com")
@@ -141,6 +166,30 @@ class MainActivity : AppCompatActivity() {
                     progressBar.visibility = if (newProgress < 100) View.VISIBLE else View.GONE
                 }
             }
+
+            override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                if (customView != null) {
+                    callback?.onCustomViewHidden()
+                    return
+                }
+                customView = view
+                customViewCallback = callback
+                val decor = window.decorView as FrameLayout
+                decor.addView(
+                    customView, FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                )
+            }
+
+            override fun onHideCustomView() {
+                val decor = window.decorView as FrameLayout
+                customView?.let { decor.removeView(it) }
+                customView = null
+                customViewCallback?.onCustomViewHidden()
+                customViewCallback = null
+            }
         }
 
         // Download Listener (Uses Android DownloadManager + Cookie header)
@@ -161,7 +210,6 @@ class MainActivity : AppCompatActivity() {
                 }
                 val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
                 dm.enqueue(request)
-                downloadHistory.add("$fileName ($downloadUrl)")
                 Toast.makeText(this, "Mengunduh: $fileName", Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 Toast.makeText(this, "Gagal mengunduh: ${e.message}", Toast.LENGTH_LONG).show()
@@ -235,7 +283,7 @@ class MainActivity : AppCompatActivity() {
         val proxyLabel = if (currentProxy.isEmpty()) "Proxy: OFF" else "Proxy: ON"
         popup.menu.add(0, 1, 0, "Tab Baru")
         popup.menu.add(0, 2, 1, "Tab Incognito")
-        popup.menu.add(0, 3, 2, "Riwayat Unduhan (${downloadHistory.size})")
+        popup.menu.add(0, 3, 2, "Download")
         popup.menu.add(0, 4, 3, "Bookmark (Simpan / Lihat)")
         popup.menu.add(0, 5, 4, "Cari di Halaman (Find)")
         popup.menu.add(0, 6, 5, proxyLabel)
@@ -251,7 +299,7 @@ class MainActivity : AppCompatActivity() {
             when (item.itemId) {
                 1 -> createNewTab("https://www.google.com", false)
                 2 -> createNewTab("https://www.google.com", true)
-                3 -> showDownloadsDialog()
+                3 -> startActivity(Intent(this, DownloadsActivity::class.java))
                 4 -> showBookmarksDialog()
                 5 -> showFindInPageDialog()
                 6 -> showProxyDialog()
@@ -288,15 +336,9 @@ class MainActivity : AppCompatActivity() {
             .setView(input)
             .setPositiveButton("Aktifkan") { _, _ ->
                 val proxyStr = input.text.toString().trim()
-                if (proxyStr.isEmpty()) {
-                    clearProxy()
-                } else {
-                    applyProxy(proxyStr)
-                }
+                if (proxyStr.isEmpty()) clearProxy() else applyProxy(proxyStr)
             }
-            .setNegativeButton("Matikan Proxy") { _, _ ->
-                clearProxy()
-            }
+            .setNegativeButton("Matikan Proxy") { _, _ -> clearProxy() }
             .setNeutralButton("Batal", null)
             .show()
     }
@@ -307,9 +349,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         try {
-            val proxyConfig = ProxyConfig.Builder()
-                .addProxyRule(proxyRule)
-                .build()
+            val proxyConfig = ProxyConfig.Builder().addProxyRule(proxyRule).build()
             ProxyController.getInstance().setProxyOverride(
                 proxyConfig,
                 ContextCompat.getMainExecutor(this)
@@ -335,26 +375,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showDownloadsDialog() {
-        val items = if (downloadHistory.isEmpty()) {
-            arrayOf("Belum ada unduhan di sesi ini.\nCek notifikasi HP atau folder Download.")
-        } else {
-            downloadHistory.toTypedArray()
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Riwayat Unduhan")
-            .setItems(items, null)
-            .setPositiveButton("Tutup", null)
-            .show()
-    }
-
     private fun showBookmarksDialog() {
         val items = bookmarks.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("Bookmark")
-            .setItems(items) { _, which ->
-                currentWebView.loadUrl(bookmarks[which])
-            }
+            .setItems(items) { _, which -> currentWebView.loadUrl(bookmarks[which]) }
             .setPositiveButton("Simpan Halaman Ini") { _, _ ->
                 val url = currentWebView.url
                 if (!url.isNullOrBlank() && !bookmarks.contains(url)) {
@@ -374,30 +399,20 @@ class MainActivity : AppCompatActivity() {
             .setView(input)
             .setPositiveButton("Cari") { _, _ ->
                 val query = input.text.toString()
-                if (query.isNotEmpty()) {
-                    currentWebView.findAllAsync(query)
-                }
+                if (query.isNotEmpty()) currentWebView.findAllAsync(query)
             }
-            .setNegativeButton("Bersihkan") { _, _ ->
-                currentWebView.clearMatches()
-            }
+            .setNegativeButton("Bersihkan") { _, _ -> currentWebView.clearMatches() }
             .show()
     }
 
     private fun injectErudaDevTools() {
         val js = """
             (function () {
-                if (window.eruda) {
-                    eruda.show();
-                    return;
-                }
+                if (window.eruda) { eruda.show(); return; }
                 var script = document.createElement('script');
                 script.src = 'https://cdn.jsdelivr.net/npm/eruda';
                 document.body.appendChild(script);
-                script.onload = function () {
-                    eruda.init();
-                    eruda.show();
-                };
+                script.onload = function () { eruda.init(); eruda.show(); };
             })();
         """.trimIndent()
         currentWebView.evaluateJavascript(js, null)
@@ -454,7 +469,13 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (currentWebView.canGoBack()) {
+        if (customView != null) {
+            val decor = window.decorView as FrameLayout
+            decor.removeView(customView)
+            customView = null
+            customViewCallback?.onCustomViewHidden()
+            customViewCallback = null
+        } else if (currentWebView.canGoBack()) {
             currentWebView.goBack()
         } else {
             super.onBackPressed()
