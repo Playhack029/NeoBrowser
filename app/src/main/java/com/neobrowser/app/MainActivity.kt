@@ -12,6 +12,9 @@ import android.webkit.*
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.webkit.ProxyConfig
+import androidx.webkit.ProxyController
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import java.io.ByteArrayInputStream
@@ -32,6 +35,7 @@ class MainActivity : AppCompatActivity() {
     private var isDesktopMode = false
     private var isDarkMode = false
     private var isEditMode = false
+    private var currentProxy = ""
 
     private val desktopUA =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
@@ -92,6 +96,7 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
             useWideViewPort = true
             loadWithOverviewMode = true
+            standardFontFamily = "sans-serif"
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             if (isIncognito) {
                 cacheMode = WebSettings.LOAD_NO_CACHE
@@ -101,9 +106,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        if (isDarkMode && WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
-            WebSettingsCompat.setForceDark(webView.settings, WebSettingsCompat.FORCE_DARK_ON)
-        }
+        applyDarkModeToWebView(webView)
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
@@ -138,13 +141,17 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Download Listener (Uses Android DownloadManager)
+        // Download Listener (Uses Android DownloadManager + Cookie header)
         webView.setDownloadListener { downloadUrl, userAgent, contentDisposition, mimetype, _ ->
             try {
                 val fileName = URLUtil.guessFileName(downloadUrl, contentDisposition, mimetype)
+                val cookies = CookieManager.getInstance().getCookie(downloadUrl)
                 val request = DownloadManager.Request(Uri.parse(downloadUrl)).apply {
                     setMimeType(mimetype)
                     addRequestHeader("User-Agent", userAgent)
+                    if (!cookies.isNullOrEmpty()) {
+                        addRequestHeader("Cookie", cookies)
+                    }
                     setDescription("Mengunduh file via NeoBrowser...")
                     setTitle(fileName)
                     setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
@@ -223,18 +230,19 @@ class MainActivity : AppCompatActivity() {
 
     private fun showMenu(anchor: View) {
         val popup = PopupMenu(this, anchor)
+        val proxyLabel = if (currentProxy.isEmpty()) "Proxy: OFF" else "Proxy: ON"
         popup.menu.add(0, 1, 0, "Tab Baru")
         popup.menu.add(0, 2, 1, "Tab Incognito")
         popup.menu.add(0, 3, 2, "Riwayat Unduhan (${downloadHistory.size})")
         popup.menu.add(0, 4, 3, "Bookmark (Simpan / Lihat)")
         popup.menu.add(0, 5, 4, "Cari di Halaman (Find)")
-        popup.menu.add(0, 6, 5, "Buka DevTools (Eruda)")
-        popup.menu.add(0, 7, 6, "Mode Edit Halaman: ${if (isEditMode) "ON" else "OFF"}")
-        popup.menu.add(0, 8, 7, "Jalankan JS Console")
-        popup.menu.add(0, 9, 8, "AdBlock: ${if (isAdBlockEnabled) "ON" else "OFF"}")
-        popup.menu.add(0, 10, 9, "Mode Desktop: ${if (isDesktopMode) "ON" else "OFF"}")
-        popup.menu.add(0, 11, 10, "Mode Gelap Web: ${if (isDarkMode) "ON" else "OFF"}")
-        popup.menu.add(0, 12, 11, "Game Dino Offline")
+        popup.menu.add(0, 6, 5, proxyLabel)
+        popup.menu.add(0, 7, 6, "Buka DevTools (Eruda)")
+        popup.menu.add(0, 8, 7, "Mode Edit Halaman: ${if (isEditMode) "ON" else "OFF"}")
+        popup.menu.add(0, 9, 8, "Jalankan JS Console")
+        popup.menu.add(0, 10, 9, "AdBlock: ${if (isAdBlockEnabled) "ON" else "OFF"}")
+        popup.menu.add(0, 11, 10, "Mode Desktop: ${if (isDesktopMode) "ON" else "OFF"}")
+        popup.menu.add(0, 12, 11, "Mode Gelap Web: ${if (isDarkMode) "ON" else "OFF"}")
         popup.menu.add(0, 13, 12, "Hapus Cache & History")
 
         popup.setOnMenuItemClickListener { item ->
@@ -244,17 +252,17 @@ class MainActivity : AppCompatActivity() {
                 3 -> showDownloadsDialog()
                 4 -> showBookmarksDialog()
                 5 -> showFindInPageDialog()
-                6 -> injectErudaDevTools()
-                7 -> toggleDesignMode()
-                8 -> showJsConsoleDialog()
-                9 -> {
+                6 -> showProxyDialog()
+                7 -> injectErudaDevTools()
+                8 -> toggleDesignMode()
+                9 -> showJsConsoleDialog()
+                10 -> {
                     isAdBlockEnabled = !isAdBlockEnabled
                     Toast.makeText(this, "AdBlock: ${if (isAdBlockEnabled) "ON" else "OFF"}", Toast.LENGTH_SHORT).show()
                     currentWebView.reload()
                 }
-                10 -> toggleDesktopMode()
-                11 -> toggleDarkMode()
-                12 -> currentWebView.loadUrl("file:///android_asset/dino.html")
+                11 -> toggleDesktopMode()
+                12 -> toggleDarkMode()
                 13 -> {
                     currentWebView.clearCache(true)
                     currentWebView.clearHistory()
@@ -265,6 +273,64 @@ class MainActivity : AppCompatActivity() {
             true
         }
         popup.show()
+    }
+
+    private fun showProxyDialog() {
+        val input = EditText(this).apply {
+            hint = "host:port (contoh: 127.0.0.1:8080)"
+            setText(currentProxy)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Pengaturan Proxy")
+            .setMessage("Masukkan alamat proxy HTTP/HTTPS (kosongkan atau tekan Matikan untuk koneksi normal):")
+            .setView(input)
+            .setPositiveButton("Aktifkan") { _, _ ->
+                val proxyStr = input.text.toString().trim()
+                if (proxyStr.isEmpty()) {
+                    clearProxy()
+                } else {
+                    applyProxy(proxyStr)
+                }
+            }
+            .setNegativeButton("Matikan Proxy") { _, _ ->
+                clearProxy()
+            }
+            .setNeutralButton("Batal", null)
+            .show()
+    }
+
+    private fun applyProxy(proxyRule: String) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            Toast.makeText(this, "Perangkat tidak mendukung Proxy Override di WebView", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            val proxyConfig = ProxyConfig.Builder()
+                .addProxyRule(proxyRule)
+                .build()
+            ProxyController.getInstance().setProxyOverride(
+                proxyConfig,
+                ContextCompat.getMainExecutor(this)
+            ) {
+                currentProxy = proxyRule
+                Toast.makeText(this, "Proxy aktif: $proxyRule", Toast.LENGTH_SHORT).show()
+                currentWebView.reload()
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Format proxy tidak valid: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun clearProxy() {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            ProxyController.getInstance().clearProxyOverride(
+                ContextCompat.getMainExecutor(this)
+            ) {
+                currentProxy = ""
+                Toast.makeText(this, "Proxy dimatikan", Toast.LENGTH_SHORT).show()
+                currentWebView.reload()
+            }
+        }
     }
 
     private fun showDownloadsDialog() {
@@ -345,7 +411,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showJsConsoleDialog() {
         val input = EditText(this)
-        input.hint = "Contoh: window.godMode = true;"
+        input.hint = "Contoh: document.title = 'Halo';"
         AlertDialog.Builder(this)
             .setTitle("Jalankan JavaScript")
             .setView(input)
@@ -366,17 +432,22 @@ class MainActivity : AppCompatActivity() {
         currentWebView.reload()
     }
 
-    private fun toggleDarkMode() {
-        isDarkMode = !isDarkMode
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+    private fun applyDarkModeToWebView(webView: WebView) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, isDarkMode)
+        } else if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+            @Suppress("DEPRECATION")
             WebSettingsCompat.setForceDark(
-                currentWebView.settings,
+                webView.settings,
                 if (isDarkMode) WebSettingsCompat.FORCE_DARK_ON else WebSettingsCompat.FORCE_DARK_OFF
             )
-            Toast.makeText(this, "Mode Gelap Web: ${if (isDarkMode) "ON" else "OFF"}", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(this, "Perangkat tidak mendukung Force Dark", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun toggleDarkMode() {
+        isDarkMode = !isDarkMode
+        applyDarkModeToWebView(currentWebView)
+        Toast.makeText(this, "Mode Gelap Web: ${if (isDarkMode) "ON" else "OFF"}", Toast.LENGTH_SHORT).show()
     }
 
     @Deprecated("Deprecated in Java")

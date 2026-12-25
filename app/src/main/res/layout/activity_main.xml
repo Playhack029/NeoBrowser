@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -21,7 +22,7 @@
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_media_previous"
-            android:tint="#FFFFFF"
+            app:tint="#FFFFFF"
             android:contentDescription="Back" />
 
         <ImageButton
@@ -30,7 +31,7 @@
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_media_next"
-            android:tint="#FFFFFF"
+            app:tint="#FFFFFF"
             android:contentDescription="Forward" />
 
         <EditText
@@ -42,6 +43,7 @@
             android:layout_marginEnd="4dp"
             android:background="#2C2C2C"
             android:hint="Cari atau ketik URL..."
+            android:fontFamily="sans-serif"
             android:textColor="#FFFFFF"
             android:textColorHint="#AAAAAA"
             android:textSize="14sp"
@@ -55,6 +57,7 @@
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:gravity="center"
+            android:fontFamily="sans-serif"
             android:text="1"
             android:textColor="#FFFFFF"
             android:textSize="13sp"
@@ -68,7 +71,7 @@
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_rotate"
-            android:tint="#FFFFFF"
+            app:tint="#FFFFFF"
             android:contentDescription="Refresh" />
 
         <ImageButton
@@ -77,7 +80,7 @@
             android:layout_height="36dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_more"
-            android:tint="#FFFFFF"
+            app:tint="#FFFFFF"
             android:contentDescription="Menu" />
     </LinearLayout>
 
