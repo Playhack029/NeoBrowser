@@ -269,8 +269,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showDownloadsDialog() {
         val items = if (downloadHistory.isEmpty()) {
-            arrayOf("Belum ada unduhan di sesi ini.
-Cek notifikasi HP atau folder Download.")
+            arrayOf("Belum ada unduhan di sesi ini.\nCek notifikasi HP atau folder Download.")
         } else {
             downloadHistory.toTypedArray()
         }
