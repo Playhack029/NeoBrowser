@@ -230,9 +230,9 @@ class DownloadsActivity : AppCompatActivity() {
                 2 -> shareFile(item.file)
                 3 -> startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
                 4 -> {
-                    AlertDialog.Builder(this)
+                    AlertDialog.Builder(this@DownloadsActivity)
                         .setTitle("Hapus File?")
-                        .setMessage("Hapus "${item.file.name}" dari penyimpanan?")
+                        .setMessage("Hapus file " + item.file.name + " dari penyimpanan?")
                         .setPositiveButton("Hapus") { _, _ ->
                             if (item.file.delete()) {
                                 Toast.makeText(this, "File dihapus", Toast.LENGTH_SHORT).show()
