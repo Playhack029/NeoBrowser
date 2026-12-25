@@ -90,6 +90,7 @@ class MainActivity : AppCompatActivity() {
 
         webView.settings.apply {
             javaScriptEnabled = true
+            mediaPlaybackRequiresUserGesture = false
             domStorageEnabled = !isIncognito
             databaseEnabled = !isIncognito
             builtInZoomControls = true
@@ -106,6 +107,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         applyDarkModeToWebView(webView)
 
         webView.webViewClient = object : WebViewClient() {
