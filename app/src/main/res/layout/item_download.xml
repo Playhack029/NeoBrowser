@@ -29,14 +29,14 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:padding="10dp"
-        android:background="#1E1E1E">
+        android:background="@drawable/bg_glass_card">
 
         <ImageView
             android:id="@+id/ivFileIcon"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:padding="8dp"
-            android:background="#2C2C2C"
+            android:background="@drawable/bg_glass_pill"
             android:src="@android:drawable/ic_menu_save"
             app:tint="#FFFFFF" />
 

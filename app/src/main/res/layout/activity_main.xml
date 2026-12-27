@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#121212">
+    android:background="#0B0E14">
 
     <!-- Top Address Bar -->
     <LinearLayout
@@ -14,7 +14,11 @@
         android:gravity="center_vertical"
         android:paddingStart="4dp"
         android:paddingEnd="4dp"
-        android:background="#1E1E1E">
+        android:background="@drawable/bg_glass_bar"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="6dp">
 
         <ImageButton
             android:id="@+id/btnBack"
@@ -41,7 +45,7 @@
             android:layout_weight="1"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:background="#2C2C2C"
+            android:background="@drawable/bg_glass_pill"
             android:layout_marginStart="4dp"
             android:layout_marginEnd="4dp"
             android:paddingStart="8dp"
@@ -83,7 +87,7 @@
             android:textColor="#FFFFFF"
             android:textSize="13sp"
             android:textStyle="bold"
-            android:background="#333333"
+            android:background="@drawable/bg_glass_pill"
             android:layout_marginEnd="2dp" />
 
         <ImageButton
@@ -112,7 +116,7 @@
         android:layout_width="match_parent"
         android:layout_height="3dp"
         android:max="100"
-        android:progressTint="#1E88E5"
+        android:progressDrawable="@drawable/bg_glass_progress"
         android:visibility="gone" />
 
     <!-- Container for Multiple WebViews (Tabs) -->
